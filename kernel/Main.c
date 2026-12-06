@@ -14,6 +14,7 @@
 #define CHAR_HEIGHT 18
 
 extern void ShellStart(void);
+extern bool MouseInitialize(void);
 
 typedef enum
 {
@@ -27,6 +28,11 @@ static size_t CursorX = 0;
 static size_t CursorY = 0;
 static uint8_t ScreenColorValue = COLOR_WHITE;
 
+static int32_t MouseX;
+static int32_t MouseY;
+static bool MouseCursorVisible;
+static uint32_t MouseCursorSaved[12 * 16];
+
 static struct limine_framebuffer *ActiveFramebuffer = NULL;
 
 static const char FontCharacters[] =
@@ -34,35 +40,36 @@ static const char FontCharacters[] =
 
 static const uint8_t Font[][7] =
 {
-    {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30},
-    {14,17,16,16,16,17,14}, {30,17,17,17,17,17,30},
-    {31,16,16,30,16,16,31}, {31,16,16,30,16,16,16},
-    {14,17,16,23,17,17,15}, {17,17,17,31,17,17,17},
-    {14,4,4,4,4,4,14}, {7,2,2,2,18,18,12},
-    {17,18,20,24,20,18,17}, {16,16,16,16,16,16,31},
-    {17,27,21,21,17,17,17}, {17,25,21,19,17,17,17},
-    {14,17,17,17,17,17,14}, {30,17,17,30,16,16,16},
-    {14,17,17,17,21,18,13}, {30,17,17,30,20,18,17},
-    {15,16,16,14,1,1,30}, {31,4,4,4,4,4,4},
-    {17,17,17,17,17,17,14}, {17,17,17,17,17,10,4},
-    {17,17,17,21,21,21,10}, {17,17,10,4,10,17,17},
-    {17,17,10,4,4,4,4}, {31,1,2,4,8,16,31},
+    {14, 17, 17, 31, 17, 17, 17}, {30, 17, 17, 30, 17, 17, 30}, {14, 17, 16, 16, 16, 17, 14}, {30, 17, 17, 17, 17, 17, 30}, {31, 16, 16, 30, 16, 16, 31}, {31, 16, 16, 30, 16, 16, 16}, {14, 17, 16, 23, 17, 17, 15}, {17, 17, 17, 31, 17, 17, 17}, {14, 4, 4, 4, 4, 4, 14}, {7, 2, 2, 2, 18, 18, 12}, {17, 18, 20, 24, 20, 18, 17}, {16, 16, 16, 16, 16, 16, 31}, {17, 27, 21, 21, 17, 17, 17}, {17, 25, 21, 19, 17, 17, 17}, {14, 17, 17, 17, 17, 17, 14}, {30, 17, 17, 30, 16, 16, 16}, {14, 17, 17, 17, 21, 18, 13}, {30, 17, 17, 30, 20, 18, 17}, {15, 16, 16, 14, 1, 1, 30}, {31, 4, 4, 4, 4, 4, 4}, {17, 17, 17, 17, 17, 17, 14}, {17, 17, 17, 17, 17, 10, 4}, {17, 17, 17, 21, 21, 21, 10}, {17, 17, 10, 4, 10, 17, 17}, {17, 17, 10, 4, 4, 4, 4}, {31, 1, 2, 4, 8, 16, 31},
 
-    {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14},
-    {14,17,1,2,4,8,31}, {30,1,1,14,1,1,30},
-    {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
-    {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8},
-    {14,17,17,14,17,17,14}, {14,17,17,15,1,1,14},
+    {14, 17, 19, 21, 25, 17, 14},
+    {4, 12, 4, 4, 4, 4, 14},
+    {14, 17, 1, 2, 4, 8, 31},
+    {30, 1, 1, 14, 1, 1, 30},
+    {2, 6, 10, 18, 31, 2, 2},
+    {31, 16, 16, 30, 1, 1, 30},
+    {14, 16, 16, 30, 17, 17, 14},
+    {31, 1, 2, 4, 8, 8, 8},
+    {14, 17, 17, 14, 17, 17, 14},
+    {14, 17, 17, 15, 1, 1, 14},
 
-    {0,0,0,0,0,12,12}, {0,0,0,0,0,4,4},
-    {0,0,0,0,0,12,12}, {0,0,0,0,0,4,4},
-    {0,0,0,0,0,0,4}, {2,4,8,16,8,4,2},
-    {8,4,2,1,2,4,8}, {0,0,0,31,0,0,0},
-    {0,0,0,0,0,4,4}, {0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0}, {0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0}, {0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0}, {0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0}, {0,0,0,0,0,0,0}
+    {0, 0, 0, 0, 0, 6, 6},
+    {0, 0, 0, 0, 0, 4, 8},
+    {0, 6, 6, 0, 6, 6, 0},
+    {0, 6, 6, 0, 6, 4, 8},
+    {4, 4, 4, 4, 4, 0, 4},
+    {14, 17, 1, 2, 4, 0, 4},
+    {0, 4, 4, 31, 4, 4, 0},
+    {0, 0, 0, 31, 0, 0, 0},
+    {0, 31, 0, 31, 0, 0, 0},
+    {1, 2, 2, 4, 8, 8, 16},
+    {2, 4, 8, 8, 8, 4, 2},
+    {8, 4, 2, 2, 2, 4, 8},
+    {14, 8, 8, 8, 8, 8, 14},
+    {14, 2, 2, 2, 2, 2, 14},
+    {0, 0, 0, 0, 0, 0, 31},
+    {2, 4, 8, 16, 8, 4, 2},
+    {8, 4, 2, 1, 2, 4, 8}
 };
 
 static uint16_t MakeCharacter(char Character, uint8_t Color)
@@ -98,6 +105,133 @@ static void PutPixel(
 
     volatile uint32_t *Pixels = (volatile uint32_t *)Framebuffer->address;
     Pixels[Y * (Framebuffer->pitch / 4) + X] = Color;
+}
+
+static const uint16_t MouseCursorShape[16] =
+{
+    0x800, 0xC00, 0xE00, 0xF00,
+    0xF80, 0xFC0, 0xFE0, 0xFF0,
+    0xFF8, 0xFFC, 0xF80, 0xD80,
+    0xC00, 0xC00, 0x600, 0x600
+};
+
+static void MouseCursorHide(void)
+{
+    if (!MouseCursorVisible || ActiveFramebuffer == NULL)
+        return;
+
+    for (uint64_t Y = 0; Y < 16; Y++)
+    {
+        for (uint64_t X = 0; X < 12; X++)
+        {
+            PutPixel(
+                ActiveFramebuffer,
+                MouseX + X,
+                MouseY + Y,
+                MouseCursorSaved[Y * 12 + X]
+            );
+        }
+    }
+
+    MouseCursorVisible = false;
+}
+
+static void MouseCursorDraw(void)
+{
+    if (ActiveFramebuffer == NULL)
+        return;
+
+    volatile uint32_t *Pixels =
+        (volatile uint32_t *)ActiveFramebuffer->address;
+
+    uint64_t Pitch = ActiveFramebuffer->pitch / 4;
+
+    uint32_t OutlineColor =
+        MakePixel(ActiveFramebuffer, 8, 8, 12);
+
+    uint32_t FillColor =
+        MakePixel(ActiveFramebuffer, 250, 250, 250);
+
+    for (uint64_t Y = 0; Y < 16; Y++)
+    {
+        for (uint64_t X = 0; X < 12; X++)
+        {
+            uint64_t ScreenX = MouseX + X;
+            uint64_t ScreenY = MouseY + Y;
+
+            if (ScreenX >= ActiveFramebuffer->width ||
+                ScreenY >= ActiveFramebuffer->height)
+                continue;
+
+            MouseCursorSaved[Y * 12 + X] =
+                Pixels[ScreenY * Pitch + ScreenX];
+
+            uint16_t Current = MouseCursorShape[Y];
+
+            if (!(Current & (1u << (11 - X))))
+                continue;
+
+            uint16_t Left =
+                X > 0 ? Current & (1u << (12 - X)) : 0;
+
+            uint16_t Right =
+                X < 11 ? Current & (1u << (10 - X)) : 0;
+
+            uint16_t Above =
+                Y > 0
+                ? MouseCursorShape[Y - 1] & (1u << (11 - X))
+                : 0;
+
+            uint16_t Below =
+                Y < 15
+                ? MouseCursorShape[Y + 1] & (1u << (11 - X))
+                : 0;
+
+            bool Outline = !Left || !Right || !Above || !Below;
+
+            PutPixel(
+                ActiveFramebuffer,
+                ScreenX,
+                ScreenY,
+                Outline ? OutlineColor : FillColor
+            );
+        }
+    }
+
+    MouseCursorVisible = true;
+}
+
+void MouseMove(int32_t X, int32_t Y)
+{
+    MouseCursorHide();
+
+    MouseX += X;
+    MouseY += Y;
+
+    if (MouseX < 0)
+        MouseX = 0;
+
+    if (MouseY < 0)
+        MouseY = 0;
+
+	if (ActiveFramebuffer == NULL)
+		return;
+
+	if (MouseX >= (int32_t)ActiveFramebuffer->width)
+		MouseX = ActiveFramebuffer->width - 1;
+
+	if (MouseY >= (int32_t)ActiveFramebuffer->height)
+		MouseY = ActiveFramebuffer->height - 1;
+
+    MouseCursorDraw();
+}
+
+static void MouseCursorStart(void)
+{
+    MouseX = ActiveFramebuffer->width / 2;
+    MouseY = ActiveFramebuffer->height / 2;
+
+    MouseCursorDraw();
 }
 
 static void FillRectangle(
@@ -211,6 +345,8 @@ static void ScrollFramebuffer(void)
 
 static void FramebufferPutCharacter(char Character)
 {
+    MouseCursorHide();
+
     size_t Columns = ActiveFramebuffer->width / CHAR_WIDTH;
     size_t Rows = ActiveFramebuffer->height / CHAR_HEIGHT;
 
@@ -222,6 +358,7 @@ static void FramebufferPutCharacter(char Character)
         if (CursorY >= Rows)
             ScrollFramebuffer();
 
+        MouseCursorDraw();
         return;
     }
 
@@ -244,6 +381,7 @@ static void FramebufferPutCharacter(char Character)
             MakePixel(ActiveFramebuffer, 18, 16, 20)
         );
 
+        MouseCursorDraw();
         return;
     }
 
@@ -258,12 +396,16 @@ static void FramebufferPutCharacter(char Character)
 
     if (CursorY >= Rows)
         ScrollFramebuffer();
+
+    MouseCursorDraw();
 }
 
 void ClearScreen(void)
 {
     if (ActiveFramebuffer != NULL)
     {
+        MouseCursorHide();
+
         FillRectangle(
             ActiveFramebuffer,
             0,
@@ -284,6 +426,9 @@ void ClearScreen(void)
 
         CursorX = 0;
         CursorY = 1;
+
+        MouseCursorDraw();
+
         return;
     }
 
@@ -428,9 +573,19 @@ void _start(void)
     ClearScreen();
 
     ScreenColorValue = COLOR_WHITE;
-    PrintLine("STATUSOS 0.1.2");
+    PrintLine("STATUSOS 0.1.3");
     PrintLine("Framebuffer console ready.");
     PrintLine("");
+
+    if (MouseInitialize())
+    {
+        MouseCursorStart();
+        PrintLine("PS/2 MOUSE READY.");
+    }
+    else
+    {
+        PrintLine("PS/2 mouse unavailable.");
+    }
 
     ShellStart();
     Halt();
