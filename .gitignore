@@ -1,0 +1,24 @@
+@'
+# Build output
+build/
+*.o
+*.obj
+*.iso
+*.elf
+*.bin
+
+# Debug symbols
+*.pdb
+*.dSYM/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+'@ | Set-Content .gitignore
