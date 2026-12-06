@@ -6,6 +6,19 @@
 
 extern void MousePoll(void);
 
+typedef enum
+{
+    KEYBOARD_LAYOUT_UK,
+    KEYBOARD_LAYOUT_US
+} KeyboardLayout;
+
+static KeyboardLayout CurrentLayout = KEYBOARD_LAYOUT_UK;
+
+void KeyboardSetLayout(KeyboardLayout Layout)
+{
+    CurrentLayout = Layout;
+}
+
 static bool LeftShift = false;
 static bool RightShift = false;
 
@@ -20,7 +33,7 @@ static const char KeyboardMap[128] =
 
 static const char ShiftMap[128] =
 {
-    0, 27, '!', '@', '#', '$', '%', '^', '&', '*', '(', ')',
+    0, 27, '!', '"', '#', '$', '%', '^', '&', '*', '(', ')',
     '_', '+', '\b', '\t', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U',
     'I', 'O', 'P', '{', '}', '\n', 0, 'A', 'S', 'D', 'F', 'G',
     'H', 'J', 'K', 'L', ':', '"', '~', 0, '|', 'Z', 'X', 'C',
@@ -79,7 +92,32 @@ char KeyboardReadCharacter(void)
     if (ScanCode >= sizeof(KeyboardMap))
         return 0;
 
-    if (LeftShift || RightShift)
+    bool Shift = LeftShift || RightShift;
+
+    if (CurrentLayout == KEYBOARD_LAYOUT_UK)
+    {
+        if (ScanCode == 0x03 && Shift)
+            return '"';
+
+        if (ScanCode == 0x28)
+            return Shift ? '@' : '\'';
+
+        if (ScanCode == 0x2B)
+            return Shift ? '~' : '#';
+    }
+    else
+    {
+        if (ScanCode == 0x03 && Shift)
+            return '@';
+
+        if (ScanCode == 0x28)
+            return Shift ? '"' : '\'';
+
+        if (ScanCode == 0x2B)
+            return Shift ? '|' : '\\';
+    }
+
+    if (Shift)
     {
         char Character = ShiftMap[ScanCode];
 

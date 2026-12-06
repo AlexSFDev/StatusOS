@@ -42,6 +42,7 @@ Run-Command $Clang ($Common + @("-c", "drivers\Keyboard.c", "-o", "build\Keyboar
 Run-Command $Clang ($Common + @("-c", "drivers\Mouse.c", "-o", "build\Mouse.o"))
 Run-Command $Clang ($Common + @("-c", "shell\Shell.c", "-o", "build\Shell.o"))
 Run-Command $Clang ($Common + @("-c", "system\SystemInfo.c", "-o", "build\SystemInfo.o"))
+Run-Command $Clang ($Common + @("-c", "system\FileSystem.c", "-o", "build\FileSystem.o"))
 
 Write-Host "Linking kernel..."
 
@@ -55,7 +56,8 @@ Run-Command $Linker @(
     "build\Keyboard.o",
     "build\Mouse.o",
     "build\Shell.o",
-    "build\SystemInfo.o"
+    "build\SystemInfo.o",
+    "build\FileSystem.o"
 )
 
 Write-Host "Copying kernel..."
@@ -74,7 +76,7 @@ Run-Command $Xorriso @(
     "-efi-boot-part",
     "--efi-boot-image",
     "--protective-msdos-label",
-    "-o", "build\StatusOS-0.1.3.iso",
+    "-o", "build\StatusOS-0.1.4.iso",
     "build\iso-root"
 )
 
@@ -82,10 +84,10 @@ Write-Host "Installing Limine..."
 
 Run-Command $Limine @(
     "bios-install",
-    "build\StatusOS-0.1.3.iso"
+    "build\StatusOS-0.1.4.iso"
 )
 
-Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.3"
+Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.4"
 
 if ($Run) {
     Write-Host "Booting StatusOS in QEMU..."
@@ -94,7 +96,7 @@ if ($Run) {
         "-no-reboot",
         "-no-shutdown",
         "-boot", "order=d",
-        "-cdrom", "build\StatusOS-0.1.3.iso",
+        "-cdrom", "build\StatusOS-0.1.4.iso",
         "-m", "512M"
     )
 }

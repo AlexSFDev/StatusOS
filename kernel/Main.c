@@ -35,7 +35,7 @@ static uint32_t MouseCursorSaved[12 * 16];
 static struct limine_framebuffer *ActiveFramebuffer = NULL;
 
 static const char FontCharacters[] =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?+-=/()[]_<>";
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?+-=/()[]_<>\"@";
 
 static const uint8_t Font[][7] =
 {
@@ -68,7 +68,9 @@ static const uint8_t Font[][7] =
     {14, 2, 2, 2, 2, 2, 14},
     {0, 0, 0, 0, 0, 0, 31},
     {2, 4, 8, 16, 8, 4, 2},
-    {8, 4, 2, 1, 2, 4, 8}
+    {8, 4, 2, 1, 2, 4, 8},
+    {10, 10, 10, 0, 0, 0, 0},
+    {14, 17, 23, 21, 23, 16, 14}
 };
 
 static uint16_t MakeCharacter(char Character, uint8_t Color)
@@ -572,7 +574,7 @@ void _start(void)
     ClearScreen();
 
     ScreenColorValue = COLOR_WHITE;
-    PrintLine("STATUSOS 0.1.3");
+    PrintLine("STATUSOS 0.1.4");
     PrintLine("Framebuffer console ready.");
     PrintLine("");
 

@@ -1,10 +1,26 @@
 #include <stddef.h>
+#include <stdbool.h>
+
+#define SHELL_TEXT_SIZE 512
 
 extern void Print(const char *Text);
 extern void PrintLine(const char *Text);
 extern void ClearScreen(void);
 extern void SystemInfoPrint(void);
 extern char KeyboardReadCharacter(void);
+
+extern void FSInitialize(void);
+extern void FSPwd(void);
+extern void FSChangeDirectory(const char *Path);
+extern void FSList(void);
+extern void FSMakeDirectory(const char *Path);
+extern void FSTouch(const char *Path);
+extern void FSCat(const char *Path);
+extern void FSWrite(const char *Path, const char *Text, bool Append);
+extern void FSRemoveFile(const char *Path);
+extern void FSRemoveDirectory(const char *Path);
+extern void FSTree(void);
+extern void FSPrintPrompt(void);
 
 static char CommandBuffer[128];
 static size_t CommandLength = 0;
@@ -23,29 +39,175 @@ static int Compare(const char *A, const char *B)
     return *A == *B;
 }
 
+static const char *SkipSpaces(const char *Text)
+{
+    while (*Text == ' ' || *Text == '\t')
+        Text++;
+
+    return Text;
+}
+
+static const char *ReadArgument(
+    const char *Text,
+    char *Output,
+    size_t OutputSize)
+{
+    Text = SkipSpaces(Text);
+
+    char Quote = 0;
+
+    if (*Text == '"' || *Text == '\'')
+        Quote = *Text++;
+
+    size_t Length = 0;
+
+    while (*Text)
+    {
+        if (Quote)
+        {
+            if (*Text == Quote)
+            {
+                Text++;
+                break;
+            }
+        }
+        else if (*Text == ' ' || *Text == '\t')
+        {
+            break;
+        }
+
+        if (Length < OutputSize - 1)
+            Output[Length++] = *Text;
+
+        Text++;
+    }
+
+    Output[Length] = 0;
+    return SkipSpaces(Text);
+}
+
+static void ReadRestText(
+    const char *Text,
+    char *Output,
+    size_t OutputSize)
+{
+    Text = SkipSpaces(Text);
+
+    size_t Length = 0;
+    char Quote = 0;
+
+    if (*Text == '"' || *Text == '\'')
+        Quote = *Text++;
+
+    while (*Text && Length < OutputSize - 1)
+    {
+        if (Quote && *Text == Quote)
+        {
+            Text++;
+            break;
+        }
+
+        Output[Length++] = *Text++;
+    }
+
+    Output[Length] = 0;
+}
+
 static void ExecuteCommand(void)
 {
     CommandBuffer[CommandLength] = 0;
 
-    if (Compare(CommandBuffer, "help"))
+    char Command[32];
+    char Argument[128];
+
+    const char *Remaining =
+        ReadArgument(CommandBuffer, Command, sizeof(Command));
+
+    if (Compare(Command, "help"))
     {
         PrintLine("Commands: help, clear, version, sysinfo, about");
+        PrintLine("Files: ls, dir, cd, mkdir, touch, cat, write, append");
+        PrintLine("Files: rm, rmdir, pwd, tree");
     }
-    else if (Compare(CommandBuffer, "clear"))
+    else if (Compare(Command, "clear"))
     {
         ClearScreen();
     }
-    else if (Compare(CommandBuffer, "version"))
+    else if (Compare(Command, "version"))
     {
-        PrintLine("StatusOS Kernel 0.1.3");
+        PrintLine("StatusOS Kernel 0.1.4");
     }
-    else if (Compare(CommandBuffer, "sysinfo"))
+    else if (Compare(Command, "sysinfo"))
     {
         SystemInfoPrint();
     }
-    else if (Compare(CommandBuffer, "about"))
+    else if (Compare(Command, "about"))
     {
         PrintLine("StatusOS - Built by StatusFire");
+    }
+    else if (Compare(Command, "ls") || Compare(Command, "dir"))
+    {
+        FSList();
+    }
+    else if (Compare(Command, "pwd"))
+    {
+        FSPwd();
+    }
+    else if (Compare(Command, "tree"))
+    {
+        FSTree();
+    }
+    else if (Compare(Command, "cd"))
+    {
+        ReadArgument(Remaining, Argument, sizeof(Argument));
+        FSChangeDirectory(Argument);
+    }
+    else if (Compare(Command, "mkdir"))
+    {
+        ReadArgument(Remaining, Argument, sizeof(Argument));
+        FSMakeDirectory(Argument);
+    }
+    else if (Compare(Command, "touch"))
+    {
+        ReadArgument(Remaining, Argument, sizeof(Argument));
+        FSTouch(Argument);
+    }
+    else if (Compare(Command, "cat"))
+    {
+        ReadArgument(Remaining, Argument, sizeof(Argument));
+        FSCat(Argument);
+    }
+    else if (Compare(Command, "rm"))
+    {
+        ReadArgument(Remaining, Argument, sizeof(Argument));
+        FSRemoveFile(Argument);
+    }
+    else if (Compare(Command, "rmdir"))
+    {
+        ReadArgument(Remaining, Argument, sizeof(Argument));
+        FSRemoveDirectory(Argument);
+    }
+    else if (Compare(Command, "write") || Compare(Command, "append"))
+    {
+        bool Append = Compare(Command, "append");
+
+        Remaining = ReadArgument(
+            Remaining,
+            Argument,
+            sizeof(Argument));
+
+        char Text[512];
+        ReadRestText(Remaining, Text, sizeof(Text));
+
+        if (!Argument[0] || !Text[0])
+        {
+            PrintLine("Usage: write <file> <text>");
+            PrintLine("Usage: append <file> <text>");
+        }
+        else
+        {
+            FSWrite(Argument, Text, Append);
+        }
     }
     else if (CommandLength > 0)
     {
@@ -53,16 +215,18 @@ static void ExecuteCommand(void)
     }
 
     CommandLength = 0;
-    Print("StatusOS> ");
+    FSPrintPrompt();
 }
 
 void ShellStart(void)
 {
+    FSInitialize();
+
     PrintLine("");
     PrintLine("StatusOS Native Shell");
     PrintLine("Type help to see commands.");
-    Print("");
-    Print("StatusOS> ");
+    PrintLine("");
+    FSPrintPrompt();
 
     for (;;)
     {
