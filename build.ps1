@@ -1,0 +1,102 @@
+param(
+    [switch]$Run
+)
+
+$ErrorActionPreference = "Stop"
+
+$Clang = "C:\Program Files\LLVM\bin\clang.exe"
+$Linker = "C:\Program Files\LLVM\bin\ld.lld.exe"
+$Xorriso = "C:\msys64\usr\bin\xorriso.exe"
+$Limine = ".\build\limine\limine-binary\limine-tool-windows-x86\limine.exe"
+$QEMU = "C:\Program Files\qemu\qemu-system-x86_64.exe"
+
+function Run-Command {
+    param(
+        [string]$Program,
+        [string[]]$Arguments
+    )
+
+    & $Program @Arguments
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Build failed: $Program"
+    }
+}
+
+$Common = @(
+    "--target=x86_64-unknown-none-elf",
+    "-ffreestanding",
+    "-fno-stack-protector",
+    "-fno-pic",
+    "-mno-red-zone",
+    "-mcmodel=kernel",
+    "-O2",
+    "-Wall",
+    "-Wextra"
+)
+
+Write-Host "Compiling StatusOS..."
+
+Run-Command $Clang ($Common + @("-Iboot", "-c", "kernel\Main.c", "-o", "build\Main.o"))
+Run-Command $Clang ($Common + @("-c", "drivers\Keyboard.c", "-o", "build\Keyboard.o"))
+Run-Command $Clang ($Common + @("-c", "drivers\Mouse.c", "-o", "build\Mouse.o"))
+Run-Command $Clang ($Common + @("-c", "shell\Shell.c", "-o", "build\Shell.o"))
+Run-Command $Clang ($Common + @("-c", "system\SystemInfo.c", "-o", "build\SystemInfo.o"))
+Run-Command $Clang ($Common + @("-c", "system\FileSystem.c", "-o", "build\FileSystem.o"))
+
+Write-Host "Linking kernel..."
+
+Run-Command $Linker @(
+    "-flavor", "gnu",
+    "-T", "kernel\Linker.ld",
+    "-nostdlib",
+    "-static",
+    "-o", "build\kernel.elf",
+    "build\Main.o",
+    "build\Keyboard.o",
+    "build\Mouse.o",
+    "build\Shell.o",
+    "build\SystemInfo.o",
+    "build\FileSystem.o"
+)
+
+Write-Host "Copying kernel..."
+Copy-Item "build\kernel.elf" "build\iso-root\kernel.elf" -Force
+
+Write-Host "Creating ISO..."
+
+Run-Command $Xorriso @(
+    "-as", "mkisofs",
+    "-R", "-r", "-J",
+    "-b", "limine-bios-cd.bin",
+    "-no-emul-boot",
+    "-boot-load-size", "4",
+    "-boot-info-table",
+    "--efi-boot", "limine-uefi-cd.bin",
+    "-efi-boot-part",
+    "--efi-boot-image",
+    "--protective-msdos-label",
+    "-o", "build\StatusOS-0.1.4.iso",
+    "build\iso-root"
+)
+
+Write-Host "Installing Limine..."
+
+Run-Command $Limine @(
+    "bios-install",
+    "build\StatusOS-0.1.4.iso"
+)
+
+Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.4"
+
+if ($Run) {
+    Write-Host "Booting StatusOS in QEMU..."
+
+    Run-Command $QEMU @(
+        "-no-reboot",
+        "-no-shutdown",
+        "-boot", "order=d",
+        "-cdrom", "build\StatusOS-0.1.4.iso",
+        "-m", "512M"
+    )
+}
