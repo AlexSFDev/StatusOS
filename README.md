@@ -50,6 +50,7 @@ help
 clear
 version
 sysinfo
+meminfo
 about
 ls
 dir
