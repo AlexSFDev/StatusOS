@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#include "../drivers/ATA.h"
+
 extern void Print(const char *Text);
 extern void PrintLine(const char *Text);
 
@@ -18,6 +20,30 @@ typedef struct
     char Name[FS_NAME_SIZE];
     char Data[FS_DATA_SIZE];
 } FSNode;
+
+#define FS_DISK_LBA 2048
+#define FS_DISK_SECTORS 64
+#define FS_DISK_BYTES (FS_DISK_SECTORS * 512)
+
+#define FS_DISK_MAGIC 0x53544653
+#define FS_DISK_VERSION 1
+
+typedef struct
+{
+    uint32_t Magic;
+    uint32_t Version;
+    int32_t CurrentDirectory;
+    FSNode Nodes[FS_MAX_NODES];
+} FSSnapshot;
+
+static union
+{
+    FSSnapshot Snapshot;
+    uint8_t Bytes[FS_DISK_BYTES];
+} DiskBuffer __attribute__((aligned(2)));
+
+_Static_assert(sizeof(FSSnapshot) <= FS_DISK_BYTES,
+    "Filesystem snapshot exceeds reserved disk space");
 
 static FSNode Nodes[FS_MAX_NODES];
 static int CurrentDirectory;
@@ -73,6 +99,66 @@ static void StringAppend(char *Destination, const char *Source, size_t Size)
     Destination[Length + Index] = 0;
 }
 
+static bool FSSave(void)
+{
+    for (size_t Index = 0; Index < FS_DISK_BYTES; Index++)
+        DiskBuffer.Bytes[Index] = 0;
+
+    DiskBuffer.Snapshot.Magic = FS_DISK_MAGIC;
+    DiskBuffer.Snapshot.Version = FS_DISK_VERSION;
+    DiskBuffer.Snapshot.CurrentDirectory = CurrentDirectory;
+
+    for (int Index = 0; Index < FS_MAX_NODES; Index++)
+        DiskBuffer.Snapshot.Nodes[Index] = Nodes[Index];
+
+    if (!ATAWriteSectors(
+        FS_DISK_LBA,
+        FS_DISK_SECTORS,
+        DiskBuffer.Bytes))
+    {
+        PrintLine("Disk write failed.");
+        return false;
+    }
+
+    return true;
+}
+
+static bool FSLoad(void)
+{
+    if (!ATAReadSectors(
+        FS_DISK_LBA,
+        FS_DISK_SECTORS,
+        DiskBuffer.Bytes))
+    {
+        PrintLine("Disk read failed.");
+        return false;
+    }
+
+    if (DiskBuffer.Snapshot.Magic != FS_DISK_MAGIC ||
+        DiskBuffer.Snapshot.Version != FS_DISK_VERSION)
+        return false;
+
+    int Directory = DiskBuffer.Snapshot.CurrentDirectory;
+
+    if (Directory < 0 || Directory >= FS_MAX_NODES)
+        return false;
+
+    if (!DiskBuffer.Snapshot.Nodes[0].Used ||
+        !DiskBuffer.Snapshot.Nodes[0].Directory)
+        return false;
+
+    if (!DiskBuffer.Snapshot.Nodes[Directory].Used ||
+        !DiskBuffer.Snapshot.Nodes[Directory].Directory)
+        Directory = 0;
+
+    for (int Index = 0; Index < FS_MAX_NODES; Index++)
+        Nodes[Index] = DiskBuffer.Snapshot.Nodes[Index];
+
+    CurrentDirectory = Directory;
+
+    return true;
+}
+
 void FSInitialize(void)
 {
     for (int Index = 0; Index < FS_MAX_NODES; Index++)
@@ -85,6 +171,9 @@ void FSInitialize(void)
     Nodes[0].Name[1] = 0;
 
     CurrentDirectory = 0;
+
+    if (!FSLoad())
+        FSSave();
 }
 
 static int FindChild(int Parent, const char *Name)
@@ -291,6 +380,8 @@ void FSChangeDirectory(const char *Path)
     }
 
     CurrentDirectory = Directory;
+
+    FSSave();
 }
 
 void FSList(void)
@@ -319,17 +410,27 @@ void FSList(void)
 void FSMakeDirectory(const char *Path)
 {
     if (CreateNode(Path, true) < 0)
+    {
         PrintLine("Could not create directory.");
+    }
     else
+    {
         PrintLine("Directory created.");
+        FSSave();
+    }
 }
 
 void FSTouch(const char *Path)
 {
     if (CreateNode(Path, false) < 0)
+    {
         PrintLine("Could not create file.");
+    }
     else
+    {
         PrintLine("File created.");
+        FSSave();
+    }
 }
 
 void FSCat(const char *Path)
@@ -362,6 +463,8 @@ void FSWrite(const char *Path, const char *Text, bool Append)
         Nodes[File].Data[0] = 0;
 
     StringAppend(Nodes[File].Data, Text, FS_DATA_SIZE);
+    FSSave();
+
     PrintLine("File saved.");
 }
 
@@ -376,6 +479,8 @@ void FSRemoveFile(const char *Path)
     }
 
     Nodes[File].Used = false;
+    FSSave();
+
     PrintLine("File deleted.");
 }
 
@@ -399,6 +504,8 @@ void FSRemoveDirectory(const char *Path)
     }
 
     Nodes[Directory].Used = false;
+    FSSave();
+    
     PrintLine("Directory deleted.");
 }
 

@@ -574,7 +574,7 @@ void _start(void)
     ClearScreen();
 
     ScreenColorValue = COLOR_WHITE;
-    PrintLine("STATUSOS 0.1.4");
+    PrintLine("STATUSOS 0.1.5");
     PrintLine("Framebuffer console ready.");
     PrintLine("");
 

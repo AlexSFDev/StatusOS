@@ -24,6 +24,7 @@ extern void FSPrintPrompt(void);
 
 static char CommandBuffer[128];
 static size_t CommandLength = 0;
+static bool ShellRunning = true;
 
 static int Compare(const char *A, const char *B)
 {
@@ -135,7 +136,7 @@ static void ExecuteCommand(void)
     }
     else if (Compare(Command, "version"))
     {
-        PrintLine("StatusOS Kernel 0.1.4");
+        PrintLine("StatusOS Kernel 0.1.5");
     }
     else if (Compare(Command, "sysinfo"))
     {
@@ -144,6 +145,18 @@ static void ExecuteCommand(void)
     else if (Compare(Command, "about"))
     {
         PrintLine("StatusOS - Built by StatusFire");
+    }
+    else if (Compare(Command, "print"))
+    {
+        char Text[SHELL_TEXT_SIZE];
+        ReadRestText(Remaining, Text, sizeof(Text));
+        PrintLine(Text);
+    }
+    else if (Compare(Command, "exit"))
+    {
+        PrintLine("Exiting StatusOS shell...");
+        ShellRunning = false;
+        return;
     }
     else if (Compare(Command, "ls") || Compare(Command, "dir"))
     {
@@ -228,7 +241,7 @@ void ShellStart(void)
     PrintLine("");
     FSPrintPrompt();
 
-    for (;;)
+    while (ShellRunning)
     {
         char Character = KeyboardReadCharacter();
 

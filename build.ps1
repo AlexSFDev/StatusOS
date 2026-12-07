@@ -43,6 +43,8 @@ Run-Command $Clang ($Common + @("-c", "drivers\Mouse.c", "-o", "build\Mouse.o"))
 Run-Command $Clang ($Common + @("-c", "shell\Shell.c", "-o", "build\Shell.o"))
 Run-Command $Clang ($Common + @("-c", "system\SystemInfo.c", "-o", "build\SystemInfo.o"))
 Run-Command $Clang ($Common + @("-c", "system\FileSystem.c", "-o", "build\FileSystem.o"))
+Run-Command $Clang ($Common + @("-c", "drivers\ATA.c", "-o", "build\ATA.o"))
+Run-Command $Clang ($Common + @("-c", "system\Memory.c", "-o", "build\Memory.o"))
 
 Write-Host "Linking kernel..."
 
@@ -57,7 +59,9 @@ Run-Command $Linker @(
     "build\Mouse.o",
     "build\Shell.o",
     "build\SystemInfo.o",
-    "build\FileSystem.o"
+    "build\FileSystem.o",
+    "build\ATA.o",
+    "build\Memory.o"
 )
 
 Write-Host "Copying kernel..."
@@ -76,7 +80,7 @@ Run-Command $Xorriso @(
     "-efi-boot-part",
     "--efi-boot-image",
     "--protective-msdos-label",
-    "-o", "build\StatusOS-0.1.4.iso",
+    "-o", "build\StatusOS-0.1.5.iso",
     "build\iso-root"
 )
 
@@ -84,19 +88,30 @@ Write-Host "Installing Limine..."
 
 Run-Command $Limine @(
     "bios-install",
-    "build\StatusOS-0.1.4.iso"
+    "build\StatusOS-0.1.5.iso"
 )
 
-Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.4"
+Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.5"
 
 if ($Run) {
     Write-Host "Booting StatusOS in QEMU..."
+
+    $DiskImage = "build\StatusOS-data.img"
+
+    if (!(Test-Path $DiskImage)) {
+        Write-Host "Creating StatusOS virtual disk..."
+
+        $Stream = [System.IO.File]::Create($DiskImage)
+        $Stream.SetLength(16MB)
+        $Stream.Dispose()
+    }
 
     Run-Command $QEMU @(
         "-no-reboot",
         "-no-shutdown",
         "-boot", "order=d",
-        "-cdrom", "build\StatusOS-0.1.4.iso",
+        "-cdrom", "build\StatusOS-0.1.5.iso",
+        "-drive", "file=build\StatusOS-data.img,format=raw,if=ide,index=0",
         "-m", "512M"
     )
 }

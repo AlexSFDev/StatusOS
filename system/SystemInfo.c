@@ -2,7 +2,7 @@
 
 const char *SystemInfoVersion(void)
 {
-    return "0.1.4";
+    return "0.1.5";
 }
 
 const char *SystemInfoName(void)
@@ -15,7 +15,7 @@ void SystemInfoPrint(void)
     extern void PrintLine(const char *Text);
 
     PrintLine("System: StatusOS");
-    PrintLine("Version: 0.1.4");
+    PrintLine("Version: 0.1.5");
     PrintLine("Architecture: x86-64");
     PrintLine("Kernel: StatusOS Native Kernel");
 }
