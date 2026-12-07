@@ -2,16 +2,19 @@
 
 **StatusOS** is a custom operating system developed as part of the StatusPhoneOS project.
 
-Currently, StatusOS runs in QEMU using the Limine bootloader and features a framebuffer console, keyboard input, PS/2 mouse support, and a native command shell.
+Currently, StatusOS runs in QEMU using the Limine bootloader. It features a framebuffer console, keyboard input, PS/2 mouse support, a native command shell, and a persistent filesystem backed by a virtual IDE disk.
 
 ## Features
 
 - Limine bootloader integration
-- Framebuffer graphics
+- Framebuffer graphics and console
 - PS/2 keyboard with Shift support
 - PS/2 mouse and cursor
-- Native shell commands
+- Native command shell
 - System information
+- RAM and persistent disk filesystem
+- Persistent storage across reboots
+- Directory and file management
 - QEMU support
 
 ## Building and Running
@@ -48,10 +51,24 @@ clear
 version
 sysinfo
 about
+ls
+dir
+pwd
+tree
+cd
+mkdir
+touch
+cat
+rm
+rmdir
+write
+append
+print
+exit
 ```
 
 ## Project
 
-StatusOS is part of the **StatusPhoneOS** project.
+StatusOS is not part of the **StatusPhoneOS** project.
 
 Version: **0.1.5**
