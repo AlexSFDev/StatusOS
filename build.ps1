@@ -45,6 +45,7 @@ Run-Command $Clang ($Common + @("-c", "system\SystemInfo.c", "-o", "build\System
 Run-Command $Clang ($Common + @("-c", "system\FileSystem.c", "-o", "build\FileSystem.o"))
 Run-Command $Clang ($Common + @("-c", "drivers\ATA.c", "-o", "build\ATA.o"))
 Run-Command $Clang ($Common + @("-c", "system\Memory.c", "-o", "build\Memory.o"))
+Run-Command $Clang ($Common + @("-c", "system\PhysicalMemory.c", "-o", "build\PhysicalMemory.o"))
 
 Write-Host "Linking kernel..."
 
@@ -61,7 +62,8 @@ Run-Command $Linker @(
     "build\SystemInfo.o",
     "build\FileSystem.o",
     "build\ATA.o",
-    "build\Memory.o"
+    "build\Memory.o",
+    "build\PhysicalMemory.o"
 )
 
 Write-Host "Copying kernel..."
@@ -80,7 +82,7 @@ Run-Command $Xorriso @(
     "-efi-boot-part",
     "--efi-boot-image",
     "--protective-msdos-label",
-    "-o", "build\StatusOS-0.1.5.iso",
+    "-o", "build\StatusOS-0.1.6.iso",
     "build\iso-root"
 )
 
@@ -88,10 +90,10 @@ Write-Host "Installing Limine..."
 
 Run-Command $Limine @(
     "bios-install",
-    "build\StatusOS-0.1.5.iso"
+    "build\StatusOS-0.1.6.iso"
 )
 
-Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.5"
+Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.6"
 
 if ($Run) {
     Write-Host "Booting StatusOS in QEMU..."
@@ -110,7 +112,7 @@ if ($Run) {
         "-no-reboot",
         "-no-shutdown",
         "-boot", "order=d",
-        "-cdrom", "build\StatusOS-0.1.5.iso",
+        "-cdrom", "build\StatusOS-0.1.6.iso",
         "-drive", "file=build\StatusOS-data.img,format=raw,if=ide,index=0",
         "-m", "512M"
     )

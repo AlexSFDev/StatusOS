@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "../boot/limine.h"
+#include "../system/PhysicalMemory.h";
 
 #define VGA_WIDTH 80
 #define VGA_HEIGHT 25
@@ -527,6 +528,20 @@ __attribute__((used, section(".limine_requests_end")))
 static volatile uint64_t LimineRequestsEnd[] =
     LIMINE_REQUESTS_END_MARKER;
 
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_memmap_request MemoryMapRequest =
+{
+    .id = LIMINE_MEMMAP_REQUEST_ID,
+    .revision = 0
+};
+
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_hhdm_request HHDMRequest =
+{
+    .id = LIMINE_HHDM_REQUEST_ID,
+    .revision = 0
+};
+
 static void Halt(void)
 {
     for (;;)
@@ -568,13 +583,36 @@ void _start(void)
         || Framebuffer->address == NULL)
         Halt();
 
+    if (MemoryMapRequest.response == NULL ||
+        HHDMRequest.response == NULL)
+    {
+        Halt();
+    }
+
+    if (!PMMInitialize(
+            MemoryMapRequest.response,
+            HHDMRequest.response->offset))
+    {
+        Halt();
+    }
+
+    uint64_t TestPages[256];
+
+    for (size_t Index = 0; Index < 256; Index++)
+    {
+        TestPages[Index] = PMMAllocatePage();
+
+        if (TestPages[Index] == 0)
+            break;
+    }
+
     DrawStatusOS(Framebuffer);
 
     ActiveFramebuffer = Framebuffer;
     ClearScreen();
 
     ScreenColorValue = COLOR_WHITE;
-    PrintLine("STATUSOS 0.1.5");
+    PrintLine("STATUSOS 0.1.6");
     PrintLine("Framebuffer console ready.");
     PrintLine("");
 

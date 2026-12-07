@@ -1,7 +1,11 @@
 #include <stddef.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 #define SHELL_TEXT_SIZE 512
+
+extern uint64_t PMMGetTotalPages(void);
+extern uint64_t PMMGetFreePages(void);
 
 extern void Print(const char *Text);
 extern void PrintLine(const char *Text);
@@ -114,6 +118,30 @@ static void ReadRestText(
     Output[Length] = 0;
 }
 
+static void PrintNumber(uint64_t Number)
+{
+    char Buffer[21];
+    size_t Length = 0;
+
+    if (Number == 0)
+    {
+        Print("0");
+        return;
+    }
+
+    while (Number > 0)
+    {
+        Buffer[Length++] = '0' + (Number % 10);
+        Number /= 10;
+    }
+
+    while (Length > 0)
+    {
+        char Character[2] = {Buffer[--Length], 0};
+        Print(Character);
+    }
+}
+
 static void ExecuteCommand(void)
 {
     CommandBuffer[CommandLength] = 0;
@@ -126,7 +154,7 @@ static void ExecuteCommand(void)
 
     if (Compare(Command, "help"))
     {
-        PrintLine("Commands: help, clear, version, sysinfo, about");
+        PrintLine("Commands: help, clear, version, sysinfo, meminfo, about");
         PrintLine("Files: ls, dir, cd, mkdir, touch, cat, write, append");
         PrintLine("Files: rm, rmdir, pwd, tree");
     }
@@ -136,11 +164,33 @@ static void ExecuteCommand(void)
     }
     else if (Compare(Command, "version"))
     {
-        PrintLine("StatusOS Kernel 0.1.5");
+        PrintLine("StatusOS Kernel 0.1.6");
     }
     else if (Compare(Command, "sysinfo"))
     {
         SystemInfoPrint();
+    }
+    else if (Compare(Command, "meminfo"))
+    {
+        uint64_t TotalPages = PMMGetTotalPages();
+        uint64_t FreePages = PMMGetFreePages();
+
+        uint64_t TotalMemory = TotalPages * 4096;
+        uint64_t FreeMemory = FreePages * 4096;
+        uint64_t UsedMemory = TotalMemory - FreeMemory;
+
+        PrintLine("Physical Memory:");
+        Print("  Total: ");
+        PrintNumber(TotalMemory / (1024 * 1024));
+        PrintLine(" MiB");
+
+        Print("  Used:  ");
+        PrintNumber(UsedMemory / (1024 * 1024));
+        PrintLine(" MiB");
+
+        Print("  Free:  ");
+        PrintNumber(FreeMemory / (1024 * 1024));
+        PrintLine(" MiB");
     }
     else if (Compare(Command, "about"))
     {

@@ -71,4 +71,4 @@ exit
 
 StatusOS is not part of the **StatusPhoneOS** project.
 
-Version: **0.1.5**
+Version: **0.1.6**
