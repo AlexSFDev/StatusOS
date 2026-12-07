@@ -1,6 +1,3 @@
-.vscode/
-
-@'
 # Build output
 build/
 *.o
@@ -8,6 +5,7 @@ build/
 *.iso
 *.elf
 *.bin
+*.img
 
 # Debug symbols
 *.pdb
@@ -20,7 +18,11 @@ build/
 # OS
 Thumbs.db
 .DS_Store
+desktop.ini
 
 # Logs
 *.log
-'@ | Set-Content .gitignore
+
+# Temporary files
+*.tmp
+*.bak
