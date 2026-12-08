@@ -7,6 +7,10 @@
 extern uint64_t PMMGetTotalPages(void);
 extern uint64_t PMMGetFreePages(void);
 
+extern uint64_t HeapGetUsedBytes(void);
+extern uint64_t HeapGetFreeBytes(void);
+extern uint64_t HeapGetPageCount(void);
+
 extern void Print(const char *Text);
 extern void PrintLine(const char *Text);
 extern void ClearScreen(void);
@@ -154,7 +158,7 @@ static void ExecuteCommand(void)
 
     if (Compare(Command, "help"))
     {
-        PrintLine("Commands: help, clear, version, sysinfo, meminfo, about");
+        PrintLine("Commands: help, clear, version, sysinfo, meminfo, heapinfo, about");
         PrintLine("Files: ls, dir, cd, mkdir, touch, cat, write, append");
         PrintLine("Files: rm, rmdir, pwd, tree");
     }
@@ -191,6 +195,27 @@ static void ExecuteCommand(void)
         Print("  Free:  ");
         PrintNumber(FreeMemory / (1024 * 1024));
         PrintLine(" MiB");
+    }
+    else if (Compare(Command, "heapinfo"))
+    {
+        uint64_t HeapPages = HeapGetPageCount();
+        uint64_t HeapUsed = HeapGetUsedBytes();
+        uint64_t HeapFree = HeapGetFreeBytes();
+
+        PrintLine("Kernel Heap:");
+        Print("  Pages:     ");
+        PrintNumber(HeapPages);
+        PrintLine("");
+
+        Print("  Used:      ");
+        PrintNumber(HeapUsed);
+        PrintLine(" bytes");
+
+        Print("  Available: ");
+        PrintNumber(HeapFree);
+        PrintLine(" bytes");
+
+        PrintLine("  Status:    Operational");
     }
     else if (Compare(Command, "about"))
     {
