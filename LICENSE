@@ -1,20 +1,97 @@
-# StatusOS Custom Source-Available Licence
+STATUSOS CUSTOM SOURCE-AVAILABLE LICENCE
 
-Copyright (c) 2026 StatusFire. All rights reserved.
+Copyright (c) 2026 StatusFire.
+All rights reserved.
 
-This software is publicly available for viewing and educational purposes.
+1. DEFINITIONS
 
-Permission is granted to individuals to view, study, and modify the source code for personal, private, and non-commercial use.
+"Software" refers to StatusOS, including its source code, object code, binaries, documentation, build scripts, configuration files, and associated materials.
 
-The following actions are prohibited without prior written permission from StatusFire:
+"StatusFire" refers to the original creator and copyright holder of StatusOS and its original components.
 
-- Redistributing or publishing the original or modified source code.
-- Using this software or derivative works in public projects.
-- Selling, sublicensing, or commercially exploiting this software.
-- Claiming this software or its original components as one's own work.
+"Derivative Work" refers to any work based upon, adapted from, modified from, or incorporating any part of the Software.
 
-All original copyright notices and attribution must be preserved.
+2. SOURCE AVAILABILITY
 
-This software is provided "AS IS", without warranty of any kind.
+The Software is made publicly available for viewing, inspection, study, and educational purposes.
 
-StatusOS and its original source code remain the property of StatusFire.
+Making the source code publicly accessible does not constitute a grant of ownership, an unrestricted open-source licence, or permission to use the Software beyond the terms expressly stated in this licence.
+
+3. PERMITTED USE
+
+Subject to the terms of this licence, permission is granted to individuals to:
+
+- View and read the source code.
+- Study the Software for educational and research purposes.
+- Modify the source code for personal, private, and non-commercial use.
+- Compile and run modified versions solely for personal, private, and non-commercial purposes.
+
+This permission is limited, non-exclusive, non-transferable, and revocable only as permitted by applicable law.
+
+4. RESTRICTED ACTIVITIES
+
+Without prior written permission from StatusFire, you may not:
+
+- Redistribute, republish, upload, or otherwise make available the original or modified source code.
+- Distribute or publish compiled binaries, builds, or other copies of the Software.
+- Incorporate the Software or any part of it into public projects, repositories, products, or services.
+- Use the Software or Derivative Works for commercial purposes.
+- Sell, rent, lease, sublicense, or commercially exploit the Software or Derivative Works.
+- Claim ownership of the Software or misrepresent its original authorship.
+- Remove, alter, or obscure copyright notices, licence notices, or attribution.
+- Use the StatusOS or StatusFire name, branding, or trademarks in a way that implies endorsement or official affiliation without permission.
+
+5. DERIVATIVE WORKS
+
+You retain ownership of original material that you independently create, subject to the rights of StatusFire in the original Software.
+
+Creating a modification or Derivative Work does not transfer ownership of the original Software or grant permission to distribute, publish, or commercially exploit that Derivative Work.
+
+Any permitted private modifications remain subject to this licence.
+
+6. COPYRIGHT AND OWNERSHIP
+
+StatusOS and all original components of the Software remain the property of StatusFire and/or their respective rights holders.
+
+All rights not expressly granted under this licence are reserved.
+
+Nothing in this licence transfers copyright, trademark rights, or other intellectual property rights to you.
+
+7. THIRD-PARTY COMPONENTS
+
+The Software may contain or depend upon third-party components that are subject to their own licences.
+
+Those components remain governed by their respective licence terms. This licence does not override or replace any applicable third-party licence.
+
+8. DISCLAIMER OF WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+STATUSFIRE SHALL NOT BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF, INABILITY TO USE, OR DISTRIBUTION OF THE SOFTWARE, TO THE EXTENT PERMITTED BY APPLICABLE LAW.
+
+9. TERMINATION
+
+Any permission granted under this licence terminates automatically if you materially violate its terms.
+
+Upon termination, you must cease any use of the Software that is no longer permitted under this licence.
+
+10. GOVERNING LAW
+
+This licence shall be interpreted in accordance with applicable law.
+
+Nothing in this licence excludes or limits any rights or protections that cannot lawfully be excluded or limited.
+
+11. CONTACT AND PERMISSION
+
+Requests for additional permissions, including redistribution, public use, or commercial licensing, must be directed to StatusFire.
+
+12. FINAL PROVISIONS
+
+This licence constitutes the terms under which the Software is made available.
+
+If any provision is found to be unenforceable, the remaining provisions shall continue to apply to the fullest extent permitted by law.
+
+StatusOS is source-available software, not unrestricted open-source software.
+
+Copyright (c) 2026 StatusFire.
+All rights reserved.
