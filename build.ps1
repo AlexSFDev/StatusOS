@@ -46,6 +46,7 @@ Run-Command $Clang ($Common + @("-c", "system\FileSystem.c", "-o", "build\FileSy
 Run-Command $Clang ($Common + @("-c", "drivers\ATA.c", "-o", "build\ATA.o"))
 Run-Command $Clang ($Common + @("-c", "system\Memory.c", "-o", "build\Memory.o"))
 Run-Command $Clang ($Common + @("-c", "system\PhysicalMemory.c", "-o", "build\PhysicalMemory.o"))
+Run-Command $Clang ($Common + @("-c", "system\Heap.c", "-o", "build\Heap.o"))
 
 Write-Host "Linking kernel..."
 
@@ -63,7 +64,8 @@ Run-Command $Linker @(
     "build\FileSystem.o",
     "build\ATA.o",
     "build\Memory.o",
-    "build\PhysicalMemory.o"
+    "build\PhysicalMemory.o",
+    "build\Heap.o"
 )
 
 Write-Host "Copying kernel..."

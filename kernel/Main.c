@@ -2,7 +2,8 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "../boot/limine.h"
-#include "../system/PhysicalMemory.h";
+#include "../system/PhysicalMemory.h"
+#include "../system/Heap.h"
 
 #define VGA_WIDTH 80
 #define VGA_HEIGHT 25
@@ -596,14 +597,32 @@ void _start(void)
         Halt();
     }
 
-    uint64_t TestPages[256];
-
-    for (size_t Index = 0; Index < 256; Index++)
+    if (!HeapInitialize())
     {
-        TestPages[Index] = PMMAllocatePage();
+        Halt();
+    }
 
-        if (TestPages[Index] == 0)
-            break;
+    void *HeapTest = HeapAllocate(128);
+
+    if (HeapTest == NULL)
+    {
+        Halt();
+    }
+
+    uint8_t *TestMemory = (uint8_t *)HeapTest;
+
+    TestMemory[0] = 0x53;
+    TestMemory[127] = 0x4F;
+
+    if (TestMemory[0] != 0x53 ||
+        TestMemory[127] != 0x4F)
+    {
+        Halt();
+    }
+
+    if (!HeapFree(HeapTest))
+    {
+        Halt();
     }
 
     DrawStatusOS(Framebuffer);
