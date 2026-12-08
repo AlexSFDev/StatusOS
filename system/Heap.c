@@ -1,7 +1,13 @@
 #include "Heap.h"
 #include "PhysicalMemory.h"
 
-#include <string.h>
+static void HeapZeroMemory(void *Memory, size_t Size)
+{
+    uint8_t *Bytes = (uint8_t *)Memory;
+
+    for (size_t Index = 0; Index < Size; Index++)
+        Bytes[Index] = 0;
+}
 
 #define HEAP_PAGE_SIZE PMM_PAGE_SIZE
 #define HEAP_ALIGNMENT 16ULL
@@ -15,6 +21,7 @@ struct HeapBlock
     bool Free;
     HeapBlock *Next;
     HeapBlock *Previous;
+    uint64_t Reserved;
 };
 
 struct HeapPage
@@ -50,7 +57,7 @@ static HeapPage *CreateHeapPage(void)
 
     HeapPage *Page = PMMPhysicalToVirtual(PhysicalAddress);
 
-    memset(Page, 0, HEAP_PAGE_SIZE);
+    HeapZeroMemory(Page, HEAP_PAGE_SIZE);
 
     Page->PhysicalAddress = PhysicalAddress;
 
@@ -160,7 +167,7 @@ void *HeapCalloc(size_t Count, size_t Size)
     void *Memory = HeapAllocate(TotalSize);
 
     if (Memory != NULL)
-        memset(Memory, 0, TotalSize);
+        HeapZeroMemory(Memory, TotalSize);
 
     return Memory;
 }

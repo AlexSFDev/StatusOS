@@ -84,7 +84,7 @@ Run-Command $Xorriso @(
     "-efi-boot-part",
     "--efi-boot-image",
     "--protective-msdos-label",
-    "-o", "build\StatusOS-0.1.6.iso",
+    "-o", "build\StatusOS-0.1.7.iso",
     "build\iso-root"
 )
 
@@ -92,10 +92,10 @@ Write-Host "Installing Limine..."
 
 Run-Command $Limine @(
     "bios-install",
-    "build\StatusOS-0.1.6.iso"
+    "build\StatusOS-0.1.7.iso"
 )
 
-Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.6"
+Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.7"
 
 if ($Run) {
     Write-Host "Booting StatusOS in QEMU..."
@@ -114,7 +114,7 @@ if ($Run) {
         "-no-reboot",
         "-no-shutdown",
         "-boot", "order=d",
-        "-cdrom", "build\StatusOS-0.1.6.iso",
+        "-cdrom", "build\StatusOS-0.1.7.iso",
         "-drive", "file=build\StatusOS-data.img,format=raw,if=ide,index=0",
         "-m", "512M"
     )

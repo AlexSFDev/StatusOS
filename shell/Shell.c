@@ -164,7 +164,7 @@ static void ExecuteCommand(void)
     }
     else if (Compare(Command, "version"))
     {
-        PrintLine("StatusOS Kernel 0.1.6");
+        PrintLine("StatusOS Kernel 0.1.7");
     }
     else if (Compare(Command, "sysinfo"))
     {
