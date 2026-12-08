@@ -10,7 +10,7 @@ $Xorriso = "C:\msys64\usr\bin\xorriso.exe"
 $Limine = ".\build\limine\limine-binary\limine-tool-windows-x86\limine.exe"
 $QEMU = "C:\Program Files\qemu\qemu-system-x86_64.exe"
 
-function Run-Command {
+function Invoke-StatusOSCommand {
     param(
         [string]$Program,
         [string[]]$Arguments
@@ -37,20 +37,22 @@ $Common = @(
 
 Write-Host "Compiling StatusOS..."
 
-Run-Command $Clang ($Common + @("-Iboot", "-c", "kernel\Main.c", "-o", "build\Main.o"))
-Run-Command $Clang ($Common + @("-c", "drivers\Keyboard.c", "-o", "build\Keyboard.o"))
-Run-Command $Clang ($Common + @("-c", "drivers\Mouse.c", "-o", "build\Mouse.o"))
-Run-Command $Clang ($Common + @("-c", "shell\Shell.c", "-o", "build\Shell.o"))
-Run-Command $Clang ($Common + @("-c", "system\SystemInfo.c", "-o", "build\SystemInfo.o"))
-Run-Command $Clang ($Common + @("-c", "system\FileSystem.c", "-o", "build\FileSystem.o"))
-Run-Command $Clang ($Common + @("-c", "drivers\ATA.c", "-o", "build\ATA.o"))
-Run-Command $Clang ($Common + @("-c", "system\Memory.c", "-o", "build\Memory.o"))
-Run-Command $Clang ($Common + @("-c", "system\PhysicalMemory.c", "-o", "build\PhysicalMemory.o"))
-Run-Command $Clang ($Common + @("-c", "system\Heap.c", "-o", "build\Heap.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-Iboot", "-c", "kernel\Main.c", "-o", "build\Main.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "drivers\Keyboard.c", "-o", "build\Keyboard.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "drivers\Mouse.c", "-o", "build\Mouse.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "shell\Shell.c", "-o", "build\Shell.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "system\SystemInfo.c", "-o", "build\SystemInfo.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "system\FileSystem.c", "-o", "build\FileSystem.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "drivers\ATA.c", "-o", "build\ATA.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "system\Memory.c", "-o", "build\Memory.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "system\PhysicalMemory.c", "-o", "build\PhysicalMemory.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-c", "system\Heap.c", "-o", "build\Heap.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-mgeneral-regs-only", "-c", "kernel\Interrupts.c", "-o", "build\Interrupts.o"))
+Invoke-StatusOSCommand $Clang ($Common + @("-mgeneral-regs-only", "-c", "drivers\Timer.c", "-o", "build\Timer.o"))
 
 Write-Host "Linking kernel..."
 
-Run-Command $Linker @(
+Invoke-StatusOSCommand $Linker @(
     "-flavor", "gnu",
     "-T", "kernel\Linker.ld",
     "-nostdlib",
@@ -65,7 +67,9 @@ Run-Command $Linker @(
     "build\ATA.o",
     "build\Memory.o",
     "build\PhysicalMemory.o",
-    "build\Heap.o"
+    "build\Heap.o",
+    "build\Interrupts.o",
+    "build\Timer.o"
 )
 
 Write-Host "Copying kernel..."
@@ -73,7 +77,7 @@ Copy-Item "build\kernel.elf" "build\iso-root\kernel.elf" -Force
 
 Write-Host "Creating ISO..."
 
-Run-Command $Xorriso @(
+Invoke-StatusOSCommand $Xorriso @(
     "-as", "mkisofs",
     "-R", "-r", "-J",
     "-b", "limine-bios-cd.bin",
@@ -84,18 +88,18 @@ Run-Command $Xorriso @(
     "-efi-boot-part",
     "--efi-boot-image",
     "--protective-msdos-label",
-    "-o", "build\StatusOS-0.1.7.iso",
+    "-o", "build\StatusOS-0.1.9.iso",
     "build\iso-root"
 )
 
 Write-Host "Installing Limine..."
 
-Run-Command $Limine @(
+Invoke-StatusOSCommand $Limine @(
     "bios-install",
-    "build\StatusOS-0.1.7.iso"
+    "build\StatusOS-0.1.9.iso"
 )
 
-Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.7"
+Write-Host "BUILD SUCCESSFUL: StatusOS 0.1.9"
 
 if ($Run) {
     Write-Host "Booting StatusOS in QEMU..."
@@ -110,11 +114,11 @@ if ($Run) {
         $Stream.Dispose()
     }
 
-    Run-Command $QEMU @(
+    Invoke-StatusOSCommand $QEMU @(
         "-no-reboot",
         "-no-shutdown",
         "-boot", "order=d",
-        "-cdrom", "build\StatusOS-0.1.7.iso",
+        "-cdrom", "build\StatusOS-0.1.9.iso",
         "-drive", "file=build\StatusOS-data.img,format=raw,if=ide,index=0",
         "-m", "512M"
     )

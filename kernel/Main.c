@@ -4,6 +4,7 @@
 #include "../boot/limine.h"
 #include "../system/PhysicalMemory.h"
 #include "../system/Heap.h"
+#include "Graphics.h"
 
 #define VGA_WIDTH 80
 #define VGA_HEIGHT 25
@@ -15,7 +16,12 @@
 #define CHAR_HEIGHT 18
 
 extern void ShellStart(void);
+extern void InterruptsInitialize(void);
 extern bool MouseInitialize(void);
+
+extern void InterruptsInitialize(void);
+extern void TimerInitialize(void);
+extern uint64_t GetSystemTicks(void);
 
 typedef enum
 {
@@ -314,6 +320,66 @@ static void DrawGlyph(char Character, size_t X, size_t Y)
         }
 
         return;
+    }
+}
+
+void GraphicsPutPixel(
+    uint64_t X,
+    uint64_t Y,
+    uint8_t Red,
+    uint8_t Green,
+    uint8_t Blue)
+{
+    if (ActiveFramebuffer == NULL)
+        return;
+
+    PutPixel(
+        ActiveFramebuffer,
+        X,
+        Y,
+        MakePixel(ActiveFramebuffer, Red, Green, Blue)
+    );
+}
+
+void GraphicsFillRectangle(
+    uint64_t X,
+    uint64_t Y,
+    uint64_t Width,
+    uint64_t Height,
+    uint8_t Red,
+    uint8_t Green,
+    uint8_t Blue)
+{
+    if (ActiveFramebuffer == NULL)
+        return;
+
+    FillRectangle(
+        ActiveFramebuffer,
+        X,
+        Y,
+        Width,
+        Height,
+        MakePixel(ActiveFramebuffer, Red, Green, Blue)
+    );
+}
+
+void GraphicsDrawCharacter(char Character, uint64_t X, uint64_t Y)
+{
+    if (ActiveFramebuffer == NULL)
+        return;
+
+    DrawGlyph(Character, X, Y);
+}
+
+void GraphicsDrawText(const char *Text, uint64_t X, uint64_t Y)
+{
+    if (ActiveFramebuffer == NULL || Text == NULL)
+        return;
+
+    while (*Text)
+    {
+        DrawGlyph(*Text++, X, Y);
+        X += CHAR_WIDTH;
     }
 }
 
@@ -630,8 +696,10 @@ void _start(void)
     ActiveFramebuffer = Framebuffer;
     ClearScreen();
 
+    InterruptsInitialize();
+
     ScreenColorValue = COLOR_WHITE;
-    PrintLine("STATUSOS 0.1.7");
+    PrintLine("STATUSOS 0.1.9");
     PrintLine("Framebuffer console ready.");
     PrintLine("");
 
@@ -644,6 +712,10 @@ void _start(void)
     {
         PrintLine("PS/2 mouse unavailable.");
     }
+
+    TimerInitialize();
+
+    GraphicsDrawText("GRAPHICS API READY", 50, 70);
 
     ShellStart();
     Halt();

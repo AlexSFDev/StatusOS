@@ -11,6 +11,8 @@ extern uint64_t HeapGetUsedBytes(void);
 extern uint64_t HeapGetFreeBytes(void);
 extern uint64_t HeapGetPageCount(void);
 
+extern uint64_t GetSystemTicks(void);
+
 extern void Print(const char *Text);
 extern void PrintLine(const char *Text);
 extern void ClearScreen(void);
@@ -158,7 +160,7 @@ static void ExecuteCommand(void)
 
     if (Compare(Command, "help"))
     {
-        PrintLine("Commands: help, clear, version, sysinfo, meminfo, heapinfo, about");
+        PrintLine("Commands: help, clear, version, sysinfo, uptime, meminfo, heapinfo, about");
         PrintLine("Files: ls, dir, cd, mkdir, touch, cat, write, append");
         PrintLine("Files: rm, rmdir, pwd, tree");
     }
@@ -168,11 +170,31 @@ static void ExecuteCommand(void)
     }
     else if (Compare(Command, "version"))
     {
-        PrintLine("StatusOS Kernel 0.1.7");
+        PrintLine("StatusOS Kernel 0.1.9");
     }
     else if (Compare(Command, "sysinfo"))
     {
         SystemInfoPrint();
+    }
+    else if (Compare(Command, "uptime"))
+    {
+        uint64_t Flags;
+        uint8_t Mask;
+
+        __asm__ volatile ("pushfq; popq %0" : "=r"(Flags));
+        __asm__ volatile ("inb $0x21, %0" : "=a"(Mask));
+
+        Print("Ticks: ");
+        PrintNumber(GetSystemTicks());
+        PrintLine("");
+
+        Print("Interrupts enabled: ");
+        PrintNumber((Flags >> 9) & 1);
+        PrintLine("");
+
+        Print("PIC mask: ");
+        PrintNumber(Mask);
+        PrintLine("");
     }
     else if (Compare(Command, "meminfo"))
     {

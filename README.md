@@ -24,7 +24,7 @@ The project is currently in the **0.1.x development series**, focused on buildin
 | Graphical Desktop         | Planned     |
 | Networking and Wi-Fi      | Planned     |
 
-**Current Version:** `0.1.7`
+**Current Version:** `0.1.9`
 
 ---
 
@@ -205,7 +205,7 @@ Future development may include:
 ## 📌 Project Information
 
 - **Project:** StatusOS
-- **Version:** 0.1.7
+- **Version:** 0.1.9
 - **Language:** C
 - **Architecture:** x86-64
 - **Bootloader:** Limine
