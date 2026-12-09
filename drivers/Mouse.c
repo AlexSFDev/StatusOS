@@ -1,32 +1,46 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define MOUSE_DATA_PORT 0x60
-#define MOUSE_STATUS_PORT 0x64
-#define MOUSE_COMMAND_PORT 0x64
+#define MOUSE_DATA_PORT       0x60
+#define MOUSE_STATUS_PORT     0x64
+#define MOUSE_COMMAND_PORT    0x64
+
+#define MOUSE_PACKET_SIZE     3
+#define MOUSE_POLL_LIMIT      16
 
 extern void MouseMove(int32_t X, int32_t Y);
 
-static uint8_t MousePacket[3];
+static uint8_t MousePacket[MOUSE_PACKET_SIZE];
 static uint8_t MousePacketIndex = 0;
+static uint8_t MouseButtons = 0;
 
 static uint8_t ReadPort(uint16_t Port)
 {
     uint8_t Value;
-    __asm__ volatile ("inb %1, %0" : "=a"(Value) : "Nd"(Port));
+
+    __asm__ volatile (
+        "inb %1, %0"
+        : "=a"(Value)
+        : "Nd"(Port)
+    );
+
     return Value;
 }
 
 static void WritePort(uint16_t Port, uint8_t Value)
 {
-    __asm__ volatile ("outb %0, %1" :: "a"(Value), "Nd"(Port));
+    __asm__ volatile (
+        "outb %0, %1"
+        :
+        : "a"(Value), "Nd"(Port)
+    );
 }
 
 static bool WaitInputBuffer(void)
 {
     for (uint32_t Count = 0; Count < 100000; Count++)
     {
-        if (!(ReadPort(MOUSE_STATUS_PORT) & 2))
+        if (!(ReadPort(MOUSE_STATUS_PORT) & 0x02))
             return true;
     }
 
@@ -37,7 +51,7 @@ static bool WaitOutputBuffer(void)
 {
     for (uint32_t Count = 0; Count < 100000; Count++)
     {
-        if (ReadPort(MOUSE_STATUS_PORT) & 1)
+        if (ReadPort(MOUSE_STATUS_PORT) & 0x01)
             return true;
     }
 
@@ -59,11 +73,16 @@ static bool SendMouseCommand(uint8_t Command)
     if (!WaitOutputBuffer())
         return false;
 
-    return ReadPort(MOUSE_DATA_PORT) == 0xFA;
+    uint8_t Response = ReadPort(MOUSE_DATA_PORT);
+
+    return Response == 0xFA;
 }
 
 bool MouseInitialize(void)
 {
+    MousePacketIndex = 0;
+    MouseButtons = 0;
+
     if (!WaitInputBuffer())
         return false;
 
@@ -99,33 +118,51 @@ bool MouseInitialize(void)
         return false;
 
     MousePacketIndex = 0;
+    MouseButtons = 0;
+
     return true;
 }
 
 void MousePoll(void)
 {
-    uint8_t Status = ReadPort(MOUSE_STATUS_PORT);
+    for (uint32_t Count = 0; Count < MOUSE_POLL_LIMIT; Count++)
+    {
+        uint8_t Status = ReadPort(MOUSE_STATUS_PORT);
 
-    if (!(Status & 1) || !(Status & 0x20))
-        return;
+        if (!(Status & 0x01))
+            return;
 
-    uint8_t Data = ReadPort(MOUSE_DATA_PORT);
+        if (!(Status & 0x20))
+            return;
 
-    if (MousePacketIndex == 0 && !(Data & 0x08))
-        return;
+        uint8_t Data = ReadPort(MOUSE_DATA_PORT);
 
-    MousePacket[MousePacketIndex++] = Data;
+        if (MousePacketIndex == 0)
+        {
+            if (!(Data & 0x08))
+                continue;
+        }
 
-    if (MousePacketIndex < 3)
-        return;
+        MousePacket[MousePacketIndex++] = Data;
 
-    MousePacketIndex = 0;
+        if (MousePacketIndex < MOUSE_PACKET_SIZE)
+            continue;
 
-    if (MousePacket[0] & 0xC0)
-        return;
+        MousePacketIndex = 0;
 
-    int32_t X = (int8_t)MousePacket[1];
-    int32_t Y = (int8_t)MousePacket[2];
+        if (MousePacket[0] & 0xC0)
+            continue;
 
-    MouseMove(X, -Y);
+        MouseButtons = MousePacket[0] & 0x07;
+
+        int32_t X = (int8_t)MousePacket[1];
+        int32_t Y = (int8_t)MousePacket[2];
+
+        MouseMove(X, -Y);
+    }
+}
+
+uint8_t MouseGetButtons(void)
+{
+    return MouseButtons;
 }

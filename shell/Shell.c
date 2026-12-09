@@ -31,6 +31,7 @@ extern void FSRemoveFile(const char *Path);
 extern void FSRemoveDirectory(const char *Path);
 extern void FSTree(void);
 extern void FSPrintPrompt(void);
+extern void DesktopStart(void);
 
 static char CommandBuffer[128];
 static size_t CommandLength = 0;
@@ -160,7 +161,7 @@ static void ExecuteCommand(void)
 
     if (Compare(Command, "help"))
     {
-        PrintLine("Commands: help, clear, version, sysinfo, uptime, meminfo, heapinfo, about");
+        PrintLine("Commands: help, clear, boot, version, sysinfo, uptime, meminfo, heapinfo, about");
         PrintLine("Files: ls, dir, cd, mkdir, touch, cat, write, append");
         PrintLine("Files: rm, rmdir, pwd, tree");
     }
@@ -168,9 +169,14 @@ static void ExecuteCommand(void)
     {
         ClearScreen();
     }
+    else if (Compare(Command, "boot"))
+    {
+        PrintLine("Starting StatusOS Desktop...");
+        DesktopStart();
+    }
     else if (Compare(Command, "version"))
     {
-        PrintLine("StatusOS Kernel 0.1.9");
+        PrintLine("StatusOS Kernel 0.2.0");
     }
     else if (Compare(Command, "sysinfo"))
     {

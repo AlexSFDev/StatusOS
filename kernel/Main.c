@@ -15,6 +15,9 @@
 #define CHAR_WIDTH 12
 #define CHAR_HEIGHT 18
 
+#define MOUSE_CURSOR_WIDTH  16
+#define MOUSE_CURSOR_HEIGHT 16
+
 extern void ShellStart(void);
 extern void InterruptsInitialize(void);
 extern bool MouseInitialize(void);
@@ -38,9 +41,25 @@ static uint8_t ScreenColorValue = COLOR_WHITE;
 static int32_t MouseX;
 static int32_t MouseY;
 static bool MouseCursorVisible;
-static uint32_t MouseCursorSaved[12 * 16];
+
+static uint32_t MouseCursorSaved[
+    MOUSE_CURSOR_WIDTH * MOUSE_CURSOR_HEIGHT
+];
 
 static struct limine_framebuffer *ActiveFramebuffer = NULL;
+
+static inline uint64_t IrqSave(void)
+{
+    uint64_t Flags;
+    __asm__ volatile ("pushfq; pop %0; cli" : "=r"(Flags) :: "memory");
+    return Flags;
+}
+
+static inline void IrqRestore(uint64_t Flags)
+{
+    if (Flags & (1ull << 9))
+        __asm__ volatile ("sti" ::: "memory");
+}
 
 static const char FontCharacters[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?+-=/()[]_<>\"@";
@@ -118,10 +137,22 @@ static void PutPixel(
 
 static const uint16_t MouseCursorShape[16] =
 {
-    0x800, 0xC00, 0xE00, 0xF00,
-    0xF80, 0xFC0, 0xFE0, 0xFF0,
-    0xFF8, 0xFFC, 0xF80, 0xD80,
-    0xC00, 0xC00, 0x600, 0x600
+    0x8000,
+    0xC000,
+    0xE000,
+    0xF000,
+    0xF800,
+    0xFC00,
+    0xFE00,
+    0xFF00,
+    0xFF80,
+    0xFFC0,
+    0xFFE0,
+    0xFFF0,
+    0xFC00,
+    0xCC00,
+    0x8600,
+    0x0300
 };
 
 static void MouseCursorHide(void)
@@ -129,15 +160,17 @@ static void MouseCursorHide(void)
     if (!MouseCursorVisible || ActiveFramebuffer == NULL)
         return;
 
-    for (uint64_t Y = 0; Y < 16; Y++)
+    for (uint64_t Y = 0; Y < MOUSE_CURSOR_HEIGHT; Y++)
     {
-        for (uint64_t X = 0; X < 12; X++)
+        for (uint64_t X = 0; X < MOUSE_CURSOR_WIDTH; X++)
         {
             PutPixel(
                 ActiveFramebuffer,
                 MouseX + X,
                 MouseY + Y,
-                MouseCursorSaved[Y * 12 + X]
+                MouseCursorSaved[
+                    Y * MOUSE_CURSOR_WIDTH + X
+                ]
             );
         }
     }
@@ -161,9 +194,9 @@ static void MouseCursorDraw(void)
     uint32_t FillColor =
         MakePixel(ActiveFramebuffer, 250, 250, 250);
 
-    for (uint64_t Y = 0; Y < 16; Y++)
+    for (uint64_t Y = 0; Y < MOUSE_CURSOR_HEIGHT; Y++)
     {
-        for (uint64_t X = 0; X < 12; X++)
+        for (uint64_t X = 0; X < MOUSE_CURSOR_WIDTH; X++)
         {
             uint64_t ScreenX = MouseX + X;
             uint64_t ScreenY = MouseY + Y;
@@ -172,28 +205,28 @@ static void MouseCursorDraw(void)
                 ScreenY >= ActiveFramebuffer->height)
                 continue;
 
-            MouseCursorSaved[Y * 12 + X] =
+            MouseCursorSaved[Y * MOUSE_CURSOR_WIDTH + X] =
                 Pixels[ScreenY * Pitch + ScreenX];
 
             uint16_t Current = MouseCursorShape[Y];
 
-            if (!(Current & (1u << (11 - X))))
+            if (!(Current & (1u << (15 - X))))
                 continue;
 
             uint16_t Left =
-                X > 0 ? Current & (1u << (12 - X)) : 0;
+                X > 0 ? Current & (1u << (16 - X)) : 0;
 
             uint16_t Right =
-                X < 11 ? Current & (1u << (10 - X)) : 0;
+                X < 15 ? Current & (1u << (14 - X)) : 0;
 
             uint16_t Above =
                 Y > 0
-                ? MouseCursorShape[Y - 1] & (1u << (11 - X))
+                ? MouseCursorShape[Y - 1] & (1u << (15 - X))
                 : 0;
 
             uint16_t Below =
-                Y < 15
-                ? MouseCursorShape[Y + 1] & (1u << (11 - X))
+                Y < MOUSE_CURSOR_HEIGHT - 1
+                ? MouseCursorShape[Y + 1] & (1u << (15 - X))
                 : 0;
 
             bool Outline = !Left || !Right || !Above || !Below;
@@ -210,29 +243,136 @@ static void MouseCursorDraw(void)
     MouseCursorVisible = true;
 }
 
+static bool CursorPixel(int X, int Y, uint32_t *Color)
+{
+    if (X < 0 || Y < 0 || X >= 16 || Y >= 16)
+        return false;
+
+    uint16_t Cur = MouseCursorShape[Y];
+
+    if (!(Cur & (1u << (15 - X))))
+        return false;
+
+    bool L = X > 0  && (Cur & (1u << (16 - X)));
+    bool R = X < 15 && (Cur & (1u << (14 - X)));
+    bool A = Y > 0  && (MouseCursorShape[Y - 1] & (1u << (15 - X)));
+    bool B = Y < 15 && (MouseCursorShape[Y + 1] & (1u << (15 - X)));
+
+    *Color = (L && R && A && B)
+        ? MakePixel(ActiveFramebuffer, 250, 250, 250)
+        : MakePixel(ActiveFramebuffer, 8, 8, 12);
+
+    return true;
+}
+
+static void MouseCursorMoveTo(int32_t NX, int32_t NY)
+{
+    uint32_t NewSaved[MOUSE_CURSOR_WIDTH * MOUSE_CURSOR_HEIGHT];
+    volatile uint32_t *Pixels = (volatile uint32_t *)ActiveFramebuffer->address;
+    uint64_t Pitch = ActiveFramebuffer->pitch / 4;
+    uint32_t C, C2;
+
+    for (int Y = 0; Y < MOUSE_CURSOR_HEIGHT; Y++)
+    {
+        for (int X = 0; X < MOUSE_CURSOR_WIDTH; X++)
+        {
+            int SX = NX + X;
+            int SY = NY + Y;
+
+            if (SX >= (int)ActiveFramebuffer->width ||
+                SY >= (int)ActiveFramebuffer->height)
+            {
+                NewSaved[Y * MOUSE_CURSOR_WIDTH + X] = 0;
+                continue;
+            }
+
+            int OX = SX - MouseX;
+            int OY = SY - MouseY;
+
+            if (MouseCursorVisible &&
+                OX >= 0 && OX < MOUSE_CURSOR_WIDTH &&
+                OY >= 0 && OY < MOUSE_CURSOR_HEIGHT)
+            {
+                NewSaved[Y * MOUSE_CURSOR_WIDTH + X] =
+                    MouseCursorSaved[OY * MOUSE_CURSOR_WIDTH + OX];
+            }
+            else
+            {
+                NewSaved[Y * MOUSE_CURSOR_WIDTH + X] =
+                    Pixels[(uint64_t)SY * Pitch + SX];
+            }
+        }
+    }
+
+    if (MouseCursorVisible)
+    {
+        for (int Y = 0; Y < MOUSE_CURSOR_HEIGHT; Y++)
+        {
+            for (int X = 0; X < MOUSE_CURSOR_WIDTH; X++)
+            {
+                if (!CursorPixel(X, Y, &C))
+                    continue;
+
+                int SX = MouseX + X;
+                int SY = MouseY + Y;
+
+                if (CursorPixel(SX - NX, SY - NY, &C2))
+                    continue;
+
+                PutPixel(
+                    ActiveFramebuffer,
+                    SX,
+                    SY,
+                    MouseCursorSaved[Y * MOUSE_CURSOR_WIDTH + X]
+                );
+            }
+        }
+    }
+
+    for (int Y = 0; Y < MOUSE_CURSOR_HEIGHT; Y++)
+    {
+        for (int X = 0; X < MOUSE_CURSOR_WIDTH; X++)
+        {
+            if (CursorPixel(X, Y, &C))
+                PutPixel(ActiveFramebuffer, NX + X, NY + Y, C);
+        }
+    }
+
+    for (int I = 0; I < MOUSE_CURSOR_WIDTH * MOUSE_CURSOR_HEIGHT; I++)
+        MouseCursorSaved[I] = NewSaved[I];
+
+    MouseX = NX;
+    MouseY = NY;
+    MouseCursorVisible = true;
+}
+
 void MouseMove(int32_t X, int32_t Y)
 {
-    MouseCursorHide();
+    if (ActiveFramebuffer == NULL)
+        return;
 
-    MouseX += X;
-    MouseY += Y;
+    if (X == 0 && Y == 0)
+        return;
 
-    if (MouseX < 0)
-        MouseX = 0;
+    int32_t NewX = MouseX + X;
+    int32_t NewY = MouseY + Y;
 
-    if (MouseY < 0)
-        MouseY = 0;
+    if (NewX < 0)
+        NewX = 0;
 
-	if (ActiveFramebuffer == NULL)
-		return;
+    if (NewY < 0)
+        NewY = 0;
 
-	if (MouseX >= (int32_t)ActiveFramebuffer->width)
-		MouseX = ActiveFramebuffer->width - 1;
+    if (NewX >= (int32_t)ActiveFramebuffer->width)
+        NewX = ActiveFramebuffer->width - 1;
 
-	if (MouseY >= (int32_t)ActiveFramebuffer->height)
-		MouseY = ActiveFramebuffer->height - 1;
+    if (NewY >= (int32_t)ActiveFramebuffer->height)
+        NewY = ActiveFramebuffer->height - 1;
 
-    MouseCursorDraw();
+    if (NewX == MouseX && NewY == MouseY)
+        return;
+
+    MouseCursorMoveTo(NewX, NewY);
 }
 
 static void MouseCursorStart(void)
@@ -333,12 +473,20 @@ void GraphicsPutPixel(
     if (ActiveFramebuffer == NULL)
         return;
 
+    uint64_t IrqFlags = IrqSave();
+
+    MouseCursorHide();
+
     PutPixel(
         ActiveFramebuffer,
         X,
         Y,
         MakePixel(ActiveFramebuffer, Red, Green, Blue)
     );
+
+    MouseCursorDraw();
+
+    IrqRestore(IrqFlags);
 }
 
 void GraphicsFillRectangle(
@@ -353,6 +501,10 @@ void GraphicsFillRectangle(
     if (ActiveFramebuffer == NULL)
         return;
 
+    uint64_t IrqFlags = IrqSave();
+
+    MouseCursorHide();
+
     FillRectangle(
         ActiveFramebuffer,
         X,
@@ -361,6 +513,10 @@ void GraphicsFillRectangle(
         Height,
         MakePixel(ActiveFramebuffer, Red, Green, Blue)
     );
+
+    MouseCursorDraw();
+
+    IrqRestore(IrqFlags);
 }
 
 void GraphicsDrawCharacter(char Character, uint64_t X, uint64_t Y)
@@ -368,7 +524,15 @@ void GraphicsDrawCharacter(char Character, uint64_t X, uint64_t Y)
     if (ActiveFramebuffer == NULL)
         return;
 
+    uint64_t IrqFlags = IrqSave();
+
+    MouseCursorHide();
+
     DrawGlyph(Character, X, Y);
+
+    MouseCursorDraw();
+
+    IrqRestore(IrqFlags);
 }
 
 void GraphicsDrawText(const char *Text, uint64_t X, uint64_t Y)
@@ -376,11 +540,41 @@ void GraphicsDrawText(const char *Text, uint64_t X, uint64_t Y)
     if (ActiveFramebuffer == NULL || Text == NULL)
         return;
 
+    uint64_t IrqFlags = IrqSave();
+
+    MouseCursorHide();
+
     while (*Text)
     {
         DrawGlyph(*Text++, X, Y);
         X += CHAR_WIDTH;
     }
+
+    MouseCursorDraw();
+
+    IrqRestore(IrqFlags);
+}
+
+uint64_t GraphicsGetWidth(void)
+{
+    return ActiveFramebuffer != NULL
+        ? ActiveFramebuffer->width : 0;
+}
+
+uint64_t GraphicsGetHeight(void)
+{
+    return ActiveFramebuffer != NULL
+        ? ActiveFramebuffer->height : 0;
+}
+
+int32_t GraphicsGetMouseX(void)
+{
+    return MouseX;
+}
+
+int32_t GraphicsGetMouseY(void)
+{
+    return MouseY;
 }
 
 static void ScrollFramebuffer(void)
@@ -473,6 +667,8 @@ void ClearScreen(void)
 {
     if (ActiveFramebuffer != NULL)
     {
+        uint64_t IrqFlags = IrqSave();
+
         MouseCursorHide();
 
         FillRectangle(
@@ -498,6 +694,8 @@ void ClearScreen(void)
 
         MouseCursorDraw();
 
+        IrqRestore(IrqFlags);
+
         return;
     }
 
@@ -518,7 +716,9 @@ static void PutCharacter(char Character)
 {
     if (ActiveFramebuffer != NULL)
     {
+        uint64_t IrqFlags = IrqSave();
         FramebufferPutCharacter(Character);
+        IrqRestore(IrqFlags);
         return;
     }
 
@@ -699,7 +899,7 @@ void _start(void)
     InterruptsInitialize();
 
     ScreenColorValue = COLOR_WHITE;
-    PrintLine("STATUSOS 0.1.9");
+    PrintLine("STATUSOS 0.2.0");
     PrintLine("Framebuffer console ready.");
     PrintLine("");
 

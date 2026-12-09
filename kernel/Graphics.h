@@ -24,4 +24,10 @@ void GraphicsFillRectangle(
 void GraphicsDrawCharacter(char Character, uint64_t X, uint64_t Y);
 void GraphicsDrawText(const char *Text, uint64_t X, uint64_t Y);
 
+uint64_t GraphicsGetWidth(void);
+uint64_t GraphicsGetHeight(void);
+
+int32_t GraphicsGetMouseX(void);
+int32_t GraphicsGetMouseY(void);
+
 #endif
