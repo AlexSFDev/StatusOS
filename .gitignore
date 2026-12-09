@@ -1,10 +1,9 @@
 # Build output
 build/
+releases/
 *.o
 *.obj
 *.iso
-!releases/
-!releases/**/*.iso
 *.elf
 *.bin
 *.img
