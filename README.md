@@ -2,27 +2,27 @@
 
 **A custom operating system built from the ground up.**
 
-StatusOS is an independent operating system development project, built using C and designed to run in QEMU. It uses the Limine bootloader and includes its own kernel, memory management systems, framebuffer console, command shell, and filesystem.
+StatusOS is an independent operating system development project written in C and designed to run in QEMU. It uses the Limine bootloader and includes its own kernel, memory management systems, framebuffer console, command shell, and filesystem.
 
-The project is currently in the **0.1.x development series**, focused on building the foundations of a functional operating system.
+StatusOS is developed incrementally, with each release introducing new operating system foundations.
 
 ---
 
 ## 🖥️ Current Status
 
-| Component                 | Status      |
-| ------------------------- | ----------- |
-| Limine Bootloader         | Implemented |
-| Framebuffer Console       | Implemented |
-| Keyboard Input            | Implemented |
-| PS/2 Mouse                | Implemented |
-| Native Shell              | Implemented |
-| RAM Filesystem            | Implemented |
-| Persistent IDE Filesystem | Implemented |
-| Physical Memory Manager   | Implemented |
-| Kernel Heap Allocator     | Implemented |
-| Graphical Desktop         | Planned     |
-| Networking and Wi-Fi      | Planned     |
+| Component                 | Status         |
+| ------------------------- | -------------- |
+| Limine Bootloader         | Implemented    |
+| Framebuffer Console       | Implemented    |
+| Keyboard Input            | Implemented    |
+| PS/2 Mouse                | Implemented    |
+| Native Shell              | Implemented    |
+| RAM Filesystem            | Implemented    |
+| Persistent IDE Filesystem | Implemented    |
+| Physical Memory Manager   | Implemented    |
+| Kernel Heap Allocator     | Implemented    |
+| Graphical Desktop         | In Development |
+| Networking and Wi-Fi      | Planned        |
 
 **Current Version:** `0.2.0`
 
@@ -97,7 +97,7 @@ Kernel Components
 
 The Physical Memory Manager handles physical memory in **4 KiB pages**.
 
-The kernel heap builds on top of the PMM, allowing kernel components to request smaller amounts of memory without needing to allocate an entire page for every object.
+The kernel heap builds on top of the PMM, allowing kernel components to request smaller amounts of memory without allocating an entire page for every object.
 
 ---
 
@@ -108,7 +108,7 @@ StatusOS includes both temporary and persistent storage.
 - **RAM filesystem:** Stores files and directories in memory.
 - **Persistent filesystem:** Uses a virtual IDE disk, allowing data to survive kernel and QEMU restarts.
 
-The persistent disk is stored separately from the kernel ISO, keeping user data independent of the operating system build.
+The persistent disk is stored separately from the kernel ISO, keeping user data independent of operating system builds.
 
 ---
 
@@ -154,6 +154,17 @@ The ISO is generated without launching QEMU.
 
 ---
 
+## 🖥️ QEMU Controls
+
+StatusOS currently runs inside the QEMU emulator.
+
+- **Toggle fullscreen:** Press `Ctrl + Alt + F`.
+- **Close StatusOS:** First press `Ctrl + Alt + F` to leave fullscreen, then close the QEMU window using its window close button.
+
+The fullscreen shortcut is handled by QEMU, not by the StatusOS kernel.
+
+---
+
 ## ⌨️ Shell Commands
 
 StatusOS includes a native command shell with filesystem, system, and utility commands.
@@ -162,6 +173,7 @@ StatusOS includes a native command shell with filesystem, system, and utility co
 | --------- | ----------------------------------- |
 | `help`    | Displays available commands         |
 | `clear`   | Clears the console                  |
+| `boot`    | Boots into the Desktop              |
 | `version` | Displays the kernel version         |
 | `sysinfo` | Displays system information         |
 | `meminfo` | Displays memory information         |
@@ -187,13 +199,22 @@ StatusOS includes a native command shell with filesystem, system, and utility co
 
 StatusOS is being developed incrementally, with each release adding another layer of operating system functionality.
 
-The **0.1.x series** focuses on kernel foundations, including memory management, storage, input, and system infrastructure.
+### Version 0.2.0 — Kernel Foundations
 
-The planned **0.2.0 milestone** represents the transition from a shell-based kernel project toward a more complete operating system, with meaningful graphical and networking foundations.
+The `0.2.0` milestone establishes the foundations of a more complete operating system, including:
 
-Future development may include:
+- Memory management
+- Filesystem and storage
+- Keyboard and mouse input
+- Kernel infrastructure
+- Interactive shell
+- Initial graphical desktop development
 
-- Graphical user interface
+### Future Development
+
+Future releases may introduce:
+
+- A more complete graphical user interface
 - Improved hardware support
 - Networking and Wi-Fi
 - Kernel task and process foundations
@@ -210,7 +231,7 @@ Future development may include:
 - **Architecture:** x86-64
 - **Bootloader:** Limine
 - **Emulator:** QEMU
-- **Platform:** Windows development environment
+- **Development Platform:** Windows
 
 StatusOS is developed independently from the StatusPhoneOS repository.
 
