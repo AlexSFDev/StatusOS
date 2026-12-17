@@ -21,7 +21,7 @@ struct HeapBlock
     bool Free;
     HeapBlock *Next;
     HeapBlock *Previous;
-    uint64_t Reserved;
+    uint64_t Reserved[2];
 };
 
 struct HeapPage
@@ -39,13 +39,13 @@ static bool HeapReady;
 static size_t AlignSize(size_t Size)
 {
     return (Size + HEAP_ALIGNMENT - 1) &
-           ~(HEAP_ALIGNMENT - 1);
+        ~(size_t)(HEAP_ALIGNMENT - 1);
 }
 
 static uintptr_t AlignAddress(uintptr_t Address)
 {
     return (Address + HEAP_ALIGNMENT - 1) &
-           ~(uintptr_t)(HEAP_ALIGNMENT - 1);
+        ~(uintptr_t)(HEAP_ALIGNMENT - 1);
 }
 
 static HeapPage *CreateHeapPage(void)
@@ -55,7 +55,14 @@ static HeapPage *CreateHeapPage(void)
     if (PhysicalAddress == 0)
         return NULL;
 
-    HeapPage *Page = PMMPhysicalToVirtual(PhysicalAddress);
+    HeapPage *Page =
+        (HeapPage *)PMMPhysicalToVirtual(PhysicalAddress);
+
+    if (Page == NULL)
+    {
+        PMMFreePage(PhysicalAddress);
+        return NULL;
+    }
 
     HeapZeroMemory(Page, HEAP_PAGE_SIZE);
 
@@ -98,7 +105,7 @@ void *HeapAllocate(size_t Size)
     if (!HeapReady || Size == 0)
         return NULL;
 
-    if (Size > SIZE_MAX - HEAP_ALIGNMENT)
+    if (Size > SIZE_MAX - (HEAP_ALIGNMENT - 1))
         return NULL;
 
     Size = AlignSize(Size);
@@ -116,8 +123,7 @@ void *HeapAllocate(size_t Size)
                 if (!Block->Free || Block->Size < Size)
                     continue;
 
-                size_t Remaining =
-                    Block->Size - Size;
+                size_t Remaining = Block->Size - Size;
 
                 if (Remaining >=
                     sizeof(HeapBlock) + HEAP_ALIGNMENT)
@@ -194,8 +200,7 @@ bool HeapFree(void *Address)
             Block->Free = true;
             HeapUsedBytes -= Block->Size;
 
-            if (Block->Next != NULL &&
-                Block->Next->Free)
+            if (Block->Next != NULL && Block->Next->Free)
             {
                 HeapBlock *Next = Block->Next;
 
@@ -220,8 +225,6 @@ bool HeapFree(void *Address)
 
                 if (Previous->Next != NULL)
                     Previous->Next->Previous = Previous;
-
-                Block = Previous;
             }
 
             if (Page->FirstBlock->Free &&
@@ -230,17 +233,27 @@ bool HeapFree(void *Address)
             {
                 HeapPage **Link = &HeapPages;
 
-                while (*Link != Page)
+                while (*Link != NULL && *Link != Page)
                     Link = &(*Link)->Next;
+
+                if (*Link != Page)
+                    return false;
 
                 *Link = Page->Next;
 
                 uint64_t PhysicalAddress =
                     Page->PhysicalAddress;
 
-                HeapPageCount--;
+                if (PMMFreePage(PhysicalAddress))
+                {
+                    HeapPageCount--;
+                    return true;
+                }
 
-                return PMMFreePage(PhysicalAddress);
+                Page->Next = HeapPages;
+                HeapPages = Page;
+
+                return false;
             }
 
             return true;
@@ -257,11 +270,22 @@ uint64_t HeapGetUsedBytes(void)
 
 uint64_t HeapGetFreeBytes(void)
 {
-    uint64_t TotalBytes = HeapPageCount * HEAP_PAGE_SIZE;
+    uint64_t FreeBytes = 0;
 
-    return TotalBytes > HeapUsedBytes
-        ? TotalBytes - HeapUsedBytes
-        : 0;
+    for (HeapPage *Page = HeapPages;
+         Page != NULL;
+         Page = Page->Next)
+    {
+        for (HeapBlock *Block = Page->FirstBlock;
+             Block != NULL;
+             Block = Block->Next)
+        {
+            if (Block->Free)
+                FreeBytes += Block->Size;
+        }
+    }
+
+    return FreeBytes;
 }
 
 uint64_t HeapGetPageCount(void)

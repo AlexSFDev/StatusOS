@@ -62,7 +62,7 @@ static void DrawDesktop(void)
     Fill(0, 5, Width, 34,
          COLOR_PANEL_R, COLOR_PANEL_G, COLOR_PANEL_B);
 
-    Text("STATUSOS 0.2.0", 18, 17);
+    Text("STATUSOS 0.2.1", 18, 17);
     Text("DESKTOP", Width - 110, 17);
 
     Fill(28, 70, 48, 48,
@@ -86,7 +86,7 @@ static void DrawDesktop(void)
     Text("S", 23, Height - 29);
     Text("STATUSOS", 58, Height - 29);
 
-    Text("0.2.0", Width - 70, Height - 29);
+    Text("0.2.1", Width - 70, Height - 29);
 
     if (StartMenuOpen)
     {

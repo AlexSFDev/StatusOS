@@ -24,7 +24,7 @@ StatusOS is developed incrementally, with each release introducing new operating
 | Graphical Desktop         | In Development |
 | Networking and Wi-Fi      | Planned        |
 
-**Current Version:** `0.2.0`
+**Current Version:** `0.2.1`
 
 ---
 
@@ -199,9 +199,9 @@ StatusOS includes a native command shell with filesystem, system, and utility co
 
 StatusOS is being developed incrementally, with each release adding another layer of operating system functionality.
 
-### Version 0.2.0 — Kernel Foundations
+### Version 0.2.1 — Kernel Foundations
 
-The `0.2.0` milestone establishes the foundations of a more complete operating system, including:
+The `0.2.1` milestone establishes the foundations of a more complete operating system, including:
 
 - Memory management
 - Filesystem and storage
@@ -226,7 +226,7 @@ Future releases may introduce:
 ## 📌 Project Information
 
 - **Project:** StatusOS
-- **Version:** 0.2.0
+- **Version:** 0.2.1
 - **Language:** C
 - **Architecture:** x86-64
 - **Bootloader:** Limine

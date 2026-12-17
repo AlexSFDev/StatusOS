@@ -10,7 +10,10 @@
 bool PMMInitialize(struct limine_memmap_response *MemoryMap, uint64_t HHDMOffset);
 
 uint64_t PMMAllocatePage(void);
+uint64_t PMMAllocatePages(uint64_t PageCount);
+
 bool PMMFreePage(uint64_t PhysicalAddress);
+bool PMMFreePages(uint64_t PhysicalAddress, uint64_t PageCount);
 
 void *PMMPhysicalToVirtual(uint64_t PhysicalAddress);
 

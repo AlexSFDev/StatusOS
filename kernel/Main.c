@@ -899,7 +899,7 @@ void _start(void)
     InterruptsInitialize();
 
     ScreenColorValue = COLOR_WHITE;
-    PrintLine("STATUSOS 0.2.0");
+    PrintLine("STATUSOS 0.2.1");
     PrintLine("Framebuffer console ready.");
     PrintLine("");
 
